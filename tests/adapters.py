@@ -21,6 +21,7 @@ from cs336_basics.model import CausalMultiHeadSelfAttention
 from cs336_basics.model import TransformerBlock
 from cs336_basics.model import TransformerLM
 from cs336_basics.model import silu
+from cs336_basics.nn_utils import cross_entropy
 
 
 def run_linear(
@@ -501,7 +502,8 @@ def run_cross_entropy(
     Returns:
         Float[Tensor, ""]: The average cross-entropy loss across examples.
     """
-    raise NotImplementedError
+    rce = cross_entropy(inputs, targets)
+    return rce
 
 
 def run_gradient_clipping(parameters: Iterable[torch.nn.Parameter], max_l2_norm: float) -> None:
