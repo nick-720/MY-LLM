@@ -71,6 +71,7 @@ uint16 is appropriate because our largest ID is 31,999 (32k tokens in OWT vocab,
 ### Suppose we constructed our model using this configuration. How many trainable parameters would our model have? Assuming each parameter is represented using single-precision floating point, how much memory is required to just load this model?
 1.64 Billion Parameters. We'd need 6.6GB to load the weights (1,640,452,800 parameters × 4 bytes each ≈ 6.6 GB)
 ### (b) Identify the matrix multiplies required to complete a forward pass of our GPT-2 XL-shaped model. How many FLOPs do these matrix multiplies require in total? Assume that our input sequence has context_length tokens.
+
 ### Deliverable: A list of matrix multiplies (with descriptions), and the total number of FLOPs required.
 - proj = 4 * 2 * seq * d_model ** 2 (Q, K, V and output projections per block)
 - scores = 2 * (seq ** 2) * d_model (attention scores per block)
@@ -83,6 +84,7 @@ Total is approx. 3.5 trillion FLOPs (3,516,769,894,400). Sized used: seq = 1,024
 ## (c) Based on your analysis above, which parts of the model require the most FLOPs?
 The feed-forward (MLP) dominates at about 58%, the attention projections come second at about 29%, and the score and mix steps and LM head are each only around 5%. 
 ## (d) Repeat your analysis with GPT-2 small (12 layers, 768 d_model, 12 heads), GPT-2 medium (24 layers, 1024 d_model, 16 heads), and GPT-2 large (36 layers, 1280 d_model, 20 heads). As the model size increases, which parts of the Transformer LM take up proportionally more or less of the total FLOPs?
+
 ## Deliverable: For each model, provide a breakdown of model components and its associated FLOPs (as a proportion of the total FLOPs required for a forward pass). In addition, provide a one-to-two sentence description of how varying the model size changes the proportional FLOPs of each component.
            small   medium   large   XL
 proj        20%     25%     27%    29%
@@ -94,3 +96,6 @@ lm_head     27%     13%      7%     5%
 Varying the model size changes the proportional FLOPs for each component through quadratic growth for ffn and attn projections (both sides of the weight table grow with d_model) and linear growth for the rest (there's only one d_model so any changes to it result in linear growth)
 
 ## (e) The total flops increase 38 times (the 91% grows 16 times, and the other 9% grows 256 times -- avg to 38). The relative contributions to FLOPs changes via seq (context length) where mix and scores use seq on both sides of the attention score grid (resulting in quadratic growth) while the rest of the components use seq on one side, so their growth is affected linearly by context changes. scores and mix rise from approx 9% to approx 62% of all FLOPs, overtaking the feed-forward.
+
+## (4.2) As we will see, one of the hyperparameters that affects training the most is the learning rate. Let’s see that in practice in our toy example. Run the SGD example above with three other values for the learning rate: 1e1, 1e2, and 1e3, for just 10 training iterations. What happens with the loss for each of these learning rates? Does it decay faster, slower, or does it diverge (i.e., increase over the course of training)? Write a one-to-two sentence answer describing what each learning rate did. 
+Each learning rate attempted to reduce the loss on randomly generated weights, only 1e1 and 1e2 succeeded, while 1e3 blew up (1e3 blew up because the steps were so huge that we overshot the valley and the loss kept growing). 1e1 decayed slowly, 1e2 decayed quickly after the first bounce, and 1e3 diverged into explosive growth.
