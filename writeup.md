@@ -99,3 +99,44 @@ Varying the model size changes the proportional FLOPs for each component through
 
 ## (4.2) As we will see, one of the hyperparameters that affects training the most is the learning rate. Let’s see that in practice in our toy example. Run the SGD example above with three other values for the learning rate: 1e1, 1e2, and 1e3, for just 10 training iterations. What happens with the loss for each of these learning rates? Does it decay faster, slower, or does it diverge (i.e., increase over the course of training)? Write a one-to-two sentence answer describing what each learning rate did. 
 Each learning rate attempted to reduce the loss on randomly generated weights, only 1e1 and 1e2 succeeded, while 1e3 blew up (1e3 blew up because the steps were so huge that we overshot the valley and the loss kept growing). 1e1 decayed slowly, 1e2 decayed quickly after the first bounce, and 1e3 diverged into explosive growth.
+
+## AdamW Accounting
+### (a) Let us compute how much memory and compute running AdamW requires. Assume we are using float32 for every tensor.
+-Parameters: 4P
+-Gradients: 4P
+-Optimizer state: 8P
+-WHERE P = L(12*D_MODEL^2 + 2D_MODEL) + D_MODEL + 2(V * D_MODEL)
+-Activations: 4(L((56/3)BTD_MODEL + 2BHT^2) + BTD_MODEL + 2BTV)
+-Total: 16P + 4(L((56/3)BTD_MODEL + 2BHT^2) + BTD_MODEL + 2BTV)
+### (b) Instantiate your answer for a GPT-2 XL-shaped model to get an expression that only depends on the batch_size. What is the maximum batch size you can use and still fit within 80GB memory?
+### Deliverable: An expression that looks like 𝑎⋅batch_size+𝑏 for numerical values 𝑎,𝑏, and a number representing the maximum batch size.
+GPT-2 XL: V = 50,257, T = 1,024, L = 48, d_model = 1,600, h = 25
+
+Model states (parameters + gradients + optimizer state = 16P bytes):
+- P = L(12·d_model² + 2·d_model) + d_model + 2·V·d_model
+- P = 48(30,723,200) + 1,600 + 160,822,400 = 1,635,537,600
+- 16P = 26,168,601,600 bytes ≈ 26.17 GB
+
+Activations (bytes):
+- 4·[L((56/3)·B·T·d_model + 2·B·h·T²) + B·T·d_model + 2·B·T·V]
+- = 4·[48(30,583,467B + 52,428,800B) + 1,638,400B + 102,926,336B]
+- = 4·[3,984,588,800B + 104,564,736B]
+- = 16,356,614,144·B bytes ≈ 16.36 GB·B
+
+Total: ≈ 16.36 GB · batch_size + 26.17 GB
+
+Max batch size in 80 GB: (80 − 26.17) / 16.36 ≈ 3.29 → 3
+
+About 16.36 GB * Batch Size + 26.17 GB. The biggest batch size that fits is 3. 
+
+### (c) How many FLOPs does running one step of AdamW take?
+### Deliverable: An algebraic expression, with a brief justification.
+14P. Weight decay: 2, m: 3, v: 4, update: 5 -> 5 + 4 + 3 + 2 = 14 FLOPs per Parameter. 14P is tiny next to forward and backward passes, which cost thousands of FLOPs per parameter per step. So the optimizer step is cheap in compute... the real cost is the memory for m and v. 
+
+### (d) Model FLOPs utilization (MFU) is defined as the ratio of observed throughput (tokens per second) relative to the hardware’s theoretical peak FLOP throughput [A. Chowdhery et al., 2022]. An NVIDIA H100 GPU has a theoretical peak of 495 teraFLOP/s for “float32” (actually TensorFloat-32, which in reality is “bfloat19”) operations. Assuming you are able to get 50% MFU, how long would it take to train a GPT-2 XL for 400K steps and a batch size of 1024 on a single H100? Following J. Kaplan et al. [25] and J. Hoffmann et al. [26], assume that the backward pass has twice the FLOPs of the forward pass.
+###  Deliverable: The number of hours training would take, with a brief justification.
+Approx 4,850 hours (approx 202 days)
+10.56 trillion per sequence: Forward pass: 3.52 TFLOPs + 2x backward
+times 1024 for a step: 1,024 sequences per step (batch size)
+times 400,000 steps
+divided by 247.5 trillion per second (H100 GPU theoretical peak is 495 TFLOPs, and assuming 50% MFU we get 247.5)
