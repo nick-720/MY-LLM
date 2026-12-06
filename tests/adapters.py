@@ -10,21 +10,14 @@ from jaxtyping import Bool, Float, Int
 from torch import Tensor
 from cs336_basics.train_bpe import train_bpe
 from cs336_basics.tokenizer import Tokenizer
-from cs336_basics.model import Linear
-from cs336_basics.model import Embedding
-from cs336_basics.model import RMSNorm
-from cs336_basics.model import SwiGLU
-from cs336_basics.model import softmax
-from cs336_basics.model import scaled_dot_product_attention
-from cs336_basics.model import RotaryPositionalEmbedding
-from cs336_basics.model import CausalMultiHeadSelfAttention
-from cs336_basics.model import TransformerBlock
-from cs336_basics.model import TransformerLM
-from cs336_basics.model import silu
-from cs336_basics.nn_utils import cross_entropy
-from cs336_basics.nn_utils import gradient_clipping
-from cs336_basics.optimizer import AdamW
-from cs336_basics.optimizer import get_lr_cosine_schedule
+from cs336_basics.model import (
+    Linear, Embedding, RMSNorm, SwiGLU, silu, softmax,
+    scaled_dot_product_attention, RotaryPositionalEmbedding,
+    CausalMultiHeadSelfAttention, TransformerBlock, TransformerLM,
+)
+from cs336_basics.nn_utils import cross_entropy, gradient_clipping
+from cs336_basics.optimizer import AdamW, get_lr_cosine_schedule
+from cs336_basics.data import load_data
 
 def run_linear(
     d_in: int,
@@ -469,7 +462,7 @@ def run_get_batch(
         is the sampled input sequences, and the second tuple item is the corresponding
         language modeling labels.
     """
-    raise NotImplementedError
+    return load_data(dataset, batch_size, context_length, device)
 
 
 def run_softmax(in_features: Float[Tensor, " ..."], dim: int) -> Float[Tensor, " ..."]:
