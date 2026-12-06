@@ -23,6 +23,7 @@ from cs336_basics.model import TransformerLM
 from cs336_basics.model import silu
 from cs336_basics.nn_utils import cross_entropy
 from cs336_basics.optimizer import AdamW
+from cs336_basics.optimizer import get_lr_cosine_schedule
 
 def run_linear(
     d_in: int,
@@ -551,7 +552,8 @@ def run_get_lr_cosine_schedule(
     Returns:
         Learning rate at the given iteration under the specified schedule.
     """
-    raise NotImplementedError
+    learning_rate_schedule = get_lr_cosine_schedule(it, max_learning_rate, min_learning_rate, warmup_iters, cosine_cycle_iters)
+    return learning_rate_schedule
 
 
 def run_save_checkpoint(

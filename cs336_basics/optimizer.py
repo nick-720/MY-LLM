@@ -34,3 +34,14 @@ class AdamW(torch.optim.Optimizer):
                 p.data -= alpha_t * state["m"] / (torch.sqrt(state["v"]) + eps)
 
         return loss
+
+def get_lr_cosine_schedule(it, max_learning_rate, min_learning_rate, warmup_iters, cosine_cycle_iters): #step, max_learning rate, minimum learning rate, warmup iterations, cosine decay iterations
+    if it < warmup_iters:
+        warmup_rate = (it / warmup_iters) * max_learning_rate
+        return warmup_rate
+    elif warmup_iters <= it <= cosine_cycle_iters:
+        cosine_annealing = min_learning_rate + 0.5 * (1 + math.cos((it - warmup_iters) / (cosine_cycle_iters - warmup_iters) * math.pi)) * (max_learning_rate - min_learning_rate)
+        return cosine_annealing
+    else:
+        post_annealing = min_learning_rate
+        return post_annealing
