@@ -30,6 +30,7 @@ parser.add_argument("--num_layers", type=int, default=4, help="Number of transfo
 parser.add_argument("--num_heads", type=int, default=16, help="Number of heads in attention sub-layer; d_model must divide evenly by num_heads")
 parser.add_argument("--d_ff", type=int, default=1344, help="Size of MLP projection sub-layer; should be 8/3 * d_model rounded to multiple of 64 (Happy GPU number)")
 parser.add_argument("--rope_theta", type=float, default=10000, help="RoPE base; sets the range of rotation speeds across pairs (bigger = longer reach)")
+parser.add_argument("--overfit", action="store_true", help="Train on one fixed batch every step (sanity check); omit for normal training")
 # Training args
 parser.add_argument("--batch_size", type=int, default=32, help="Windows per training step; bigger = smoother gradients but more GPU memory")
 parser.add_argument("--total_steps", type=int, default=200, help="Total training steps; also where cosine decay ends")
@@ -70,6 +71,7 @@ rope_theta = args.rope_theta
 
 # Training settings
 batch_size = args.batch_size
+overfit = args.overfit
 total_steps = args.total_steps
 max_lr = args.max_lr
 min_lr = args.min_lr
@@ -101,8 +103,12 @@ optimizer = AdamW(model.parameters(), lr=max_lr, weight_decay=weight_decay, beta
 
 writer = SummaryWriter(log_dir)
 
-for step in range(total_steps):
+if overfit:
     inputs, targets = load_data(dataset=train_data, batch_size=batch_size, context_length=context_length, device=device)
+
+for step in range(total_steps):
+    if not overfit:
+        inputs, targets = load_data(dataset=train_data, batch_size=batch_size, context_length=context_length, device=device)
     optimizer.zero_grad()
     logits = model(inputs)
     loss = cross_entropy(logits, targets)

@@ -69,7 +69,7 @@ uint16 is appropriate because our largest ID is 31,999 (32k tokens in OWT vocab,
 ### num_heads: 25
 ### d_ff: 4,288 (the nearest multiple of 64 to 8/3×1,600)
 ### Suppose we constructed our model using this configuration. How many trainable parameters would our model have? Assuming each parameter is represented using single-precision floating point, how much memory is required to just load this model?
-1.64 Billion Parameters. We'd need 6.6GB to load the weights (1,640,452,800 parameters × 4 bytes each ≈ 6.6 GB)
+Using total parameters ≈ 12 × L × d² + (V × d): 1.64 Billion Parameters. We'd need 6.6GB to load the weights (1,640,452,800 parameters × 4 bytes each ≈ 6.6 GB) 
 ### (b) Identify the matrix multiplies required to complete a forward pass of our GPT-2 XL-shaped model. How many FLOPs do these matrix multiplies require in total? Assume that our input sequence has context_length tokens.
 
 ### Deliverable: A list of matrix multiplies (with descriptions), and the total number of FLOPs required.
