@@ -169,4 +169,7 @@ data/
 checkpoints/
 wandb/
 *.log
-
+cs336_assignment1_basics.pdf
+writeup.md
+AGENTS.md
+CLAUDE.md

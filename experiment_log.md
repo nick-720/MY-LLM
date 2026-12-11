@@ -74,3 +74,20 @@ But then, the big tree started to shake. A big bird saw the funny bird and wante
 - Final train loss: TF32 2.58, TF32+compile 2.52 (diff is noise)
 - Result: both TF32 and TF32+compile increase throughput. baseline 32,800 -> 40,722, 64,589 respectively. TF32+compile is approx. 60% faster than TF32 alone and 2x faster than baseline. 
 - Learned: TF32 and compile both speedup training. compile pauses become trivial the more steps we add since the pauses stall for a fixed duration. 
+
+## 2026-12-11 - Full TinyStories run
+- Config: (defaults, 40k steps, warmup 2k steps, TF32+compile, temp 0.3 on generate call)
+- Change/why: Testing model outputs given more tokens processed (327,680,000) and higher throughput with TF32+compile
+- Final val loss: 1.4636
+- Result: Trained in 1.41 hours @ 64,600 tok/s with no overfitting (train and val loss match). Grammatical throughout, consistent characters, a clear story arc with a moral. Weak spots include repetition ("the wise owl" three times) and logic slip ("Tom was strong and could open the box. They both tried and tried, but the box did not open")
+- Sample (temp 0.3, top-p: 0.9):
+
+Prompt: "Once upon a time"
+
+```text
+Once upon a time, there was a little girl named Lucy. She loved to play with her toys and have fun with her friends. One day, Lucy found a big box in her room. She was very excited and wanted to see what was inside.
+Lucy tried to open the box, but it was too hard. She asked her big brother, Tom, to help her. Tom was strong and could open the box. They both tried and tried, but the box did not open. They were sad because they could not open it.
+Then, Lucy had an idea. She said, "Let's ask our friend, the wise owl, for help." The wise owl agreed, and they went to the wise owl. The owl told them, "I can help you open the box." Lucy and Tom were happy. They opened the box and found a big, shiny key. They learned thatwhen you help others, you can make them happy too.
+```
+
+- Learned: Many factors affect the quality of the model output: Training steps, prompt choice, and temperature all can increase the quality of the output (for example, see settings used for this sample)
