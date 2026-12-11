@@ -66,3 +66,11 @@ But then, the big tree started to shake. A big bird saw the funny bird and wante
 ```
 
 - Learned: More training steps leads to higher quality output; pronouns, grammar, story arc, whose-who, etc. are all better. On the off topic prompt, the overfit model fell into a word salad. The 5000 step model steered into a grammatical story because it learned general patterns in stead of memorizing. Logic across sentences is still weak. 
+
+## 2026-12-10 - TF32 and TF32 + compile on 1000 steps
+- Config: 2 runs (defaults, TF32, compile (second run), 1000 steps)
+- Change / why: testing if TF32 and TF32+compile increase baseline tokens/s (32,807 @ 200 steps)
+- Final val loss: TF32 2.54, TF32+compile 2.61 (diff is noise)
+- Final train loss: TF32 2.58, TF32+compile 2.52 (diff is noise)
+- Result: both TF32 and TF32+compile increase throughput. baseline 32,800 -> 40,722, 64,589 respectively. TF32+compile is approx. 60% faster than TF32 alone and 2x faster than baseline. 
+- Learned: TF32 and compile both speedup training. compile pauses become trivial the more steps we add since the pauses stall for a fixed duration. 

@@ -1,4 +1,5 @@
 import torch
+import time
 import numpy as np
 import argparse
 from cs336_basics.model import TransformerLM
@@ -38,6 +39,8 @@ parser.add_argument("--max_lr", type=float, default=3e-4, help="Maximum learning
 parser.add_argument("--min_lr", type=float, default=3e-5, help="Minimum learning rate; where the learning rate settles at the end of cosine decay on the last training step")
 parser.add_argument("--warmup_steps", type=int, default=20, help="Learning rate warm-up steps; starts at 0, climbs to max_lr; warmup-steps typically between 1-10%% of total steps")
 parser.add_argument("--max_grad_norm", type=float, default=1.0, help="Max combined length (L2 norm) of all gradients; if larger, all are scaled down to just under it")
+parser.add_argument("--TF32", action="store_true", help="Set Matrix Multiplication on GPU to TF32")
+parser.add_argument("--compile", action="store_true", help="Compile model before run")
 # Evaluation args
 parser.add_argument("--eval_interval", type=int, default=50, help="How often (steps) validation loss is computed+printed")
 parser.add_argument("--eval_batches", type=int, default=10, help="How many validation batches are evaluated per check; more = steadier estimate but slower")
@@ -77,6 +80,8 @@ max_lr = args.max_lr
 min_lr = args.min_lr
 warmup_steps = args.warmup_steps
 max_grad_norm = args.max_grad_norm
+f32 = args.TF32
+use_compile = args.compile
 
 # Evaluation settings
 eval_interval = args.eval_interval
@@ -97,11 +102,22 @@ log_dir = args.log_dir
 train_data = np.memmap(train_path, dtype="uint16", mode="r")
 valid_data = np.memmap(valid_path, dtype="uint16", mode="r")
 
-model = TransformerLM(vocab_size=vocab_size, context_length=context_length, d_model=d_model, num_layers=num_layers, num_heads=num_heads, d_ff=d_ff, rope_theta=rope_theta, device=device)
+
+raw_model = TransformerLM(vocab_size=vocab_size, context_length=context_length, d_model=d_model, num_layers=num_layers, num_heads=num_heads, d_ff=d_ff, rope_theta=rope_theta, device=device)
+
+model = raw_model
+
+if use_compile:
+    model = torch.compile(model)
 
 optimizer = AdamW(model.parameters(), lr=max_lr, weight_decay=weight_decay, betas=betas, eps=eps)
 
 writer = SummaryWriter(log_dir)
+
+start = time.perf_counter()
+
+if f32:
+    torch.set_float32_matmul_precision('high')
 
 if overfit:
     inputs, targets = load_data(dataset=train_data, batch_size=batch_size, context_length=context_length, device=device)
@@ -127,12 +143,17 @@ for step in range(total_steps):
         writer.add_scalar("valid/loss", val_loss, step)
         print(f"Validation loss: {val_loss}")
     if step > 0 and step % checkpoint_interval == 0:
-        save_checkpoint(model, optimizer, step, checkpoint_path)
+        save_checkpoint(raw_model, optimizer, step, checkpoint_path)
 
+torch.cuda.synchronize()
+elapsed = time.perf_counter() - start
+print(f'Total Duration:{elapsed}')
+print(f'Total Tokens:{batch_size * context_length * total_steps}')
+print(f'Tokens/s: {(batch_size * context_length * total_steps) / elapsed}')
 final_val_loss = evaluate(model, valid_data, eval_batches)
 print(f"Final validation loss: {final_val_loss}")
 writer.add_scalar("valid/loss", final_val_loss, total_steps - 1)
 
 writer.close()
 
-save_checkpoint(model, optimizer, total_steps - 1, checkpoint_path)
+save_checkpoint(raw_model, optimizer, total_steps - 1, checkpoint_path)
