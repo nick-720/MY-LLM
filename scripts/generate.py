@@ -19,6 +19,9 @@ parser.add_argument("--checkpoint_path", type=str, default="./checkpoints/ts_tra
 
 parser.add_argument("--prompt", type=str, default="Once upon a time", help="Input prompt to run through generate")
 
+parser.add_argument("--temperature", type=float, default=0.8, help="Temperature for generation")
+parser.add_argument("--top_p", type=float, default=0.9, help="Top-p for generation")
+
 args = parser.parse_args()
 
 device = args.device
@@ -29,7 +32,8 @@ num_layers = args.num_layers
 num_heads = args.num_heads
 d_ff = args.d_ff
 rope_theta = args.rope_theta
-
+temperature = args.temperature
+top_p = args.top_p
 checkpoint_path = args.checkpoint_path
 
 prompt = args.prompt
@@ -46,6 +50,6 @@ prompt_ids = tokenizer.encode(prompt)
 cp_source = torch.load(checkpoint_path)
 model.load_state_dict(cp_source["model"])
 
-completion = tokenizer.decode(generate(model, prompt_ids, eos_id))
+completion = tokenizer.decode(generate(model, prompt_ids, eos_id, context_length=context_length, temperature=temperature, top_p=top_p))
 
 print(f"Prompt:{prompt} \nResponse:{completion}")
